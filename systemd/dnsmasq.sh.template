@@ -14,16 +14,21 @@ if (( ${CRC_NETWORK_MODE_USER:-0} == 1 )); then
     exit 0
 fi
 
-# The value of APPS_DOMAIN is set by the
-# createdisk-library.sh::copy_systemd_units script during the template
-# instantiation. So in the end system, the test below should be a
-# tautologie (ie, always true if correctly set up)
+# APPS_DOMAIN and CLUSTER_DOMAIN are substituted by
+# createdisk-library.sh::copy_systemd_units during the template
+# instantiation, using the domains recorded in crc-bundle-info.json.
+# So in the end system, the tests below should be a tautologie (ie, always
+# true if correctly set up)
 
 # disable this to properly reach the error block (cannot use ${var:-}
 # here because of the envsubst instantiating the template)
 set +o nounset
 if [[ -z "${APPS_DOMAIN}" ]]; then
     echo "ERROR: APPS_DOMAIN must be defined to use this script"
+    exit 1
+fi
+if [[ -z "${CLUSTER_DOMAIN}" ]]; then
+    echo "ERROR: CLUSTER_DOMAIN must be defined to use this script"
     exit 1
 fi
 set -o nounset
@@ -35,12 +40,12 @@ cat << EOF > /etc/dnsmasq.d/crc-dnsmasq.conf
 listen-address=$hostIp
 expand-hosts
 log-queries
-local=/crc.testing/
-domain=crc.testing
+local=/${CLUSTER_DOMAIN}/
+domain=${CLUSTER_DOMAIN}
 address=/${APPS_DOMAIN}/$hostIp
-address=/api.crc.testing/$hostIp
-address=/api-int.crc.testing/$hostIp
-address=/$hostName.crc.testing/$hostIp
+address=/api.${CLUSTER_DOMAIN}/$hostIp
+address=/api-int.${CLUSTER_DOMAIN}/$hostIp
+address=/$hostName.${CLUSTER_DOMAIN}/$hostIp
 EOF
 
 /bin/systemctl enable --now dnsmasq.service
