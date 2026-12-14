@@ -23,6 +23,17 @@ fi
 
 echo "Cluster took $SECONDS seconds to stabilize."
 
+# The service unit sets KUBECONFIG=/opt/kubeconfig; its stdout/stderr is
+# captured by the journal, so these messages show up in `journalctl -u
+# crc-cluster-status.service`
+API_SERVER=$(oc config view --minify -o jsonpath='{.clusters[0].cluster.server}' 2>/dev/null || true)
+if [[ -z "${API_SERVER}" ]]; then
+    echo "WARNING: unable to determine the API server URL from the kubeconfig (KUBECONFIG=${KUBECONFIG:-default}); falling back to https://api.crc.testing:6443"
+    API_SERVER="https://api.crc.testing:6443"
+else
+    echo "Using API server ${API_SERVER} from the kubeconfig (KUBECONFIG=${KUBECONFIG:-default})"
+fi
+
 echo "Logging into OpenShift with kubeadmin user to update the KUBECONFIG"
 
 try_login() {
@@ -33,7 +44,7 @@ try_login() {
 	   --kubeconfig=/tmp/kubeconfig \
            -u kubeadmin \
            -p "$(cat /opt/crc/pass_kubeadmin)" \
-           https://api.crc.testing:6443 > /dev/null 2>&1
+           "${API_SERVER}" > /dev/null 2>&1
     )
     local success="$?"
     if [[ "$success" == 0 ]]; then

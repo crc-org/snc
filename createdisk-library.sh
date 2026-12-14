@@ -352,18 +352,14 @@ function remove_pull_secret_from_disk() {
 }
 
 function copy_systemd_units() {
-    case "${BUNDLE_TYPE}" in
-        "snc"|"okd")
-            export APPS_DOMAIN="apps-crc.testing"
-            envsubst '${APPS_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
-            unset APPS_DOMAIN
-            ;;
-        "microshift")
-            export APPS_DOMAIN="apps.crc.testing"
-            envsubst '${APPS_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
-            unset APPS_DOMAIN
-            ;;
-    esac
+    local clusterName baseDomain appsDomain
+    clusterName=$(${JQ} -e -r .clusterInfo.clusterName "${INSTALL_DIR}/crc-bundle-info.json") || { echo "ERROR: .clusterInfo.clusterName missing in ${INSTALL_DIR}/crc-bundle-info.json" >&2; exit 1; }
+    baseDomain=$(${JQ} -e -r .clusterInfo.baseDomain "${INSTALL_DIR}/crc-bundle-info.json") || { echo "ERROR: .clusterInfo.baseDomain missing in ${INSTALL_DIR}/crc-bundle-info.json" >&2; exit 1; }
+    appsDomain=$(${JQ} -e -r .clusterInfo.appsDomain "${INSTALL_DIR}/crc-bundle-info.json") || { echo "ERROR: .clusterInfo.appsDomain missing in ${INSTALL_DIR}/crc-bundle-info.json" >&2; exit 1; }
+    export CLUSTER_DOMAIN="${clusterName}.${baseDomain}"
+    export APPS_DOMAIN="${appsDomain}"
+    envsubst '${APPS_DOMAIN} ${CLUSTER_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
+    unset APPS_DOMAIN CLUSTER_DOMAIN
 
     ${SSH} core@${VM_IP} -- 'mkdir -p /home/core/systemd-units && mkdir -p /home/core/systemd-scripts'
     ${SCP} systemd/crc-*.service core@${VM_IP}:/home/core/systemd-units/
