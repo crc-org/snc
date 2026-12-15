@@ -15,6 +15,11 @@ INSTALL_DIR=${1:-crc-tmp-install-data}
 
 OPENSHIFT_VERSION=$(${JQ} -r .clusterInfo.openshiftVersion $INSTALL_DIR/crc-bundle-info.json)
 BASE_DOMAIN=$(${JQ} -r .clusterInfo.baseDomain $INSTALL_DIR/crc-bundle-info.json)
+# -e so that a bundle description without these fields fails the build here,
+# instead of writing a dnsmasq configuration with a "null" domain in the image.
+APPS_DOMAIN=$(${JQ} -re .clusterInfo.appsDomain $INSTALL_DIR/crc-bundle-info.json)
+CLUSTER_NAME=$(${JQ} -re .clusterInfo.clusterName $INSTALL_DIR/crc-bundle-info.json)
+CLUSTER_DOMAIN="${CLUSTER_NAME}.${BASE_DOMAIN}"
 BUNDLE_TYPE=$(${JQ} -r .type $INSTALL_DIR/crc-bundle-info.json)
 ADDITIONAL_PACKAGES="cloud-init gvisor-tap-vsock-gvforwarder"
 PRE_DOWNLOADED_ADDITIONAL_PACKAGES=""

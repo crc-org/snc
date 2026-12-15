@@ -352,18 +352,15 @@ function remove_pull_secret_from_disk() {
 }
 
 function copy_systemd_units() {
-    case "${BUNDLE_TYPE}" in
-        "snc"|"okd")
-            export APPS_DOMAIN="apps-crc.testing"
-            envsubst '${APPS_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
-            unset APPS_DOMAIN
-            ;;
-        "microshift")
-            export APPS_DOMAIN="apps.crc.testing"
-            envsubst '${APPS_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
-            unset APPS_DOMAIN
-            ;;
-    esac
+    # Both domains are read from the bundle metadata in createdisk.sh. Those
+    # values are written by create_json_description, which already accounts
+    # for the bundle type and for a base domain overridden through
+    # CRC_BASE_DOMAIN, so the dnsmasq configuration stays in sync with the
+    # domain the cluster was installed with.
+    # They are passed as a command prefix because envsubst reads the
+    # environment, and the variables are not exported.
+    APPS_DOMAIN="${APPS_DOMAIN}" CLUSTER_DOMAIN="${CLUSTER_DOMAIN}" \
+        envsubst '${APPS_DOMAIN} ${CLUSTER_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
 
     ${SSH} core@${VM_IP} -- 'mkdir -p /home/core/systemd-units && mkdir -p /home/core/systemd-scripts'
     ${SCP} systemd/crc-*.service core@${VM_IP}:/home/core/systemd-units/
