@@ -73,7 +73,8 @@ cluster_name=$(oc config view -o jsonpath='{.clusters[0].name}')
 
 if [[ -r "$CRC_EXTERNAL_IP_FILE_PATH" ]]; then
     external_ip=$(tr -d '\r\n' < "$CRC_EXTERNAL_IP_FILE_PATH")
-    apiserver_url=https://api.${external_ip}.nip.io:6443
+    dns_suffix=$(crc_dns_suffix)
+    apiserver_url=https://api.${external_ip}.${dns_suffix}:6443
     echo "INFO: CRC external IP file found. Using apiserver_url='$apiserver_url'."
 else
     apiserver_url=$(oc config view -o jsonpath='{.clusters[0].cluster.server}')

@@ -1,3 +1,16 @@
+# DNS suffix for the externally reachable cluster endpoints; users of the
+# bundle can override it by writing a suffix to /opt/crc/dns-suffix.
+function crc_dns_suffix() {
+    local suffix_file="/opt/crc/dns-suffix"
+    local suffix=""
+
+    if [[ -r "$suffix_file" ]]; then
+        suffix=$(tr -d '\r\n' < "$suffix_file")
+    fi
+
+    echo "${suffix:-nip.io}"
+}
+
 # $1 is the resource to check
 # $2 is an optional maximum retry count; default 20
 function wait_for_resource_or_die() {

@@ -34,11 +34,7 @@ if [[ ! "$EIP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
     exit 1
 fi
 
-CRC_DNS_SUFFIX_FILE="/opt/crc/dns-suffix"
-if [[ -r "$CRC_DNS_SUFFIX_FILE" ]]; then
-    DNS_SUFFIX=$(tr -d '\r\n' < "$CRC_DNS_SUFFIX_FILE")
-fi
-DNS_SUFFIX="${DNS_SUFFIX:-nip.io}"
+DNS_SUFFIX=$(crc_dns_suffix)
 
 wait_for_resource_or_die secret
 

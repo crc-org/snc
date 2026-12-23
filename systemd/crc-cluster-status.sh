@@ -25,6 +25,11 @@ echo "Cluster took $SECONDS seconds to stabilize."
 
 echo "Logging into OpenShift with kubeadmin user to update the KUBECONFIG"
 
+# Follow the domain the cluster was installed with, and any external
+# address ocp-cluster-ca.service added to the kubeconfig.
+APISERVER_URL=$(oc config view -o jsonpath='{.clusters[0].cluster.server}')
+echo "Using API server '${APISERVER_URL}'"
+
 try_login() {
     (   # use a `(set +x)` subshell to avoid leaking the password
         set +x
@@ -33,7 +38,7 @@ try_login() {
 	   --kubeconfig=/tmp/kubeconfig \
            -u kubeadmin \
            -p "$(cat /opt/crc/pass_kubeadmin)" \
-           https://api.crc.testing:6443 > /dev/null 2>&1
+           "${APISERVER_URL}" > /dev/null 2>&1
     )
     local success="$?"
     if [[ "$success" == 0 ]]; then
