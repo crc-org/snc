@@ -352,18 +352,10 @@ function remove_pull_secret_from_disk() {
 }
 
 function copy_systemd_units() {
-    case "${BUNDLE_TYPE}" in
-        "snc"|"okd")
-            export APPS_DOMAIN="apps-crc.testing"
-            envsubst '${APPS_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
-            unset APPS_DOMAIN
-            ;;
-        "microshift")
-            export APPS_DOMAIN="apps.crc.testing"
-            envsubst '${APPS_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
-            unset APPS_DOMAIN
-            ;;
-    esac
+    # The domains are substituted from crc-bundle-info.json (see createdisk.sh)
+    # so the dnsmasq configuration stays in sync with the installed cluster.
+    APPS_DOMAIN="${APPS_DOMAIN}" CLUSTER_DOMAIN="${CLUSTER_DOMAIN}" \
+        envsubst '${APPS_DOMAIN} ${CLUSTER_DOMAIN}' < systemd/dnsmasq.sh.template > systemd/crc-dnsmasq.sh
 
     ${SSH} core@${VM_IP} -- 'mkdir -p /home/core/systemd-units && mkdir -p /home/core/systemd-scripts'
     ${SCP} systemd/crc-*.service core@${VM_IP}:/home/core/systemd-units/
